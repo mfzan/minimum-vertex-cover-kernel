@@ -60,7 +60,7 @@ def _alpha_clique(adj, n):
     """Size of a maximum independent set, as a max clique of the complement."""
     full = (1 << n) - 1
     comp = [full & ~adj[v] & ~(1 << v) for v in range(n)]
-    best = [0]
+    best = 0
 
     # Seed the bound with a few greedy cliques from spread-out starts.
     for start in range(4):
@@ -74,10 +74,11 @@ def _alpha_clique(adj, n):
             bit = cand & -cand
             size += 1
             cand &= comp[bit.bit_length() - 1]
-        if size > best[0]:
-            best[0] = size
+        if size > best:
+            best = size
 
     def expand(cand, depth):
+        nonlocal best
         # Greedy colouring of the complement candidates into classes;
         # class i (0-based) bounds any clique here by depth + i + 1.
         classes = []
@@ -93,23 +94,23 @@ def _alpha_clique(adj, n):
                 avail &= ~comp[bit.bit_length() - 1]
             classes.append(cls)
         for ci in range(len(classes) - 1, -1, -1):
-            if depth + ci + 1 <= best[0]:
+            if depth + ci + 1 <= best:
                 return
             cls = classes[ci]
             while cls:
                 bit = cls & -cls
                 cls ^= bit
-                if depth + ci + 1 <= best[0]:
+                if depth + ci + 1 <= best:
                     return
                 deeper = cand & comp[bit.bit_length() - 1]
                 if deeper:
                     expand(deeper, depth + 1)
-                elif depth + 1 > best[0]:
-                    best[0] = depth + 1
+                elif depth + 1 > best:
+                    best = depth + 1
                 cand &= ~bit
 
     expand(full, 0)
-    return best[0]
+    return best
 
 
 def _bipartite_cover(adj, n):
